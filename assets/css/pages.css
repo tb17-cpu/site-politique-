@@ -98,6 +98,7 @@ a.p-cell:hover{background:var(--surface-hover);border-color:var(--accent-dim);te
 /* ---------- Activité récente (accueil de l'élection) ---------- */
 .activite{margin-bottom:var(--s-6)}
 .ac-h{font-family:var(--f-mono);font-size:12px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:var(--s-3)}
+.ac-src{font-size:.8125rem;color:var(--muted);max-width:70ch;margin-bottom:var(--s-3)}
 .ac-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-5) var(--s-6);align-items:start}
 .ac-blk{min-width:0;border-top:2px solid var(--accent);padding-top:var(--s-2)}
 .ac-blk h3{font-size:1.0625rem;margin-bottom:var(--s-1)}

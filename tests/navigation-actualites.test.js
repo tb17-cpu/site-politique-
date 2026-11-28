@@ -16,11 +16,13 @@ const ANALYSES = [
 ];
 const created = { 1: '2026-11-24T08:00:00Z', 2: '2026-11-18T08:00:00Z', 3: null, 4: '1970-01-01T00:00:00Z', 5: '2026-11-05T08:00:00Z' };
 const ADDED = D.measures.map(m => ({ id: m.id, title: m.title, publication_status: m.id === 12 ? 'draft' : 'published', created_at: m.id in created ? created[m.id] : '2026-09-' + String(10 + m.id).padStart(2, '0') + 'T08:00:00Z', program_versions: m.program_versions }));
+const BATCH_AN = [...[1, 2, 3, 4, 5, 6, 7, 8].map(i => an(100 + i, i, '2026-11-26T0' + i + ':00:00Z')), an(109, 9, '2026-11-02T10:00:00Z'), an(110, 10, '2026-11-03T10:00:00Z')];
+const BATCH_AD = D.measures.map(m => ({ id: m.id, title: m.title, publication_status: m.id === 12 ? 'draft' : 'published', created_at: m.id <= 8 ? '2026-11-26T0' + m.id + ':00:00Z' : m.id === 9 ? '2026-11-02T10:00:00Z' : m.id === 10 ? '2026-11-03T10:00:00Z' : '2026-11-04T10:00:00Z', program_versions: m.program_versions }));
 let mode = 'ok';
 const route = (t, u) => {
   const sel = u.searchParams.get('select') || '';
-  if (t === 'analyses') { if (mode === 'err') return { __status: 400, body: { code: '42703', message: 'column analyses.last_analyzed_at does not exist' } }; return mode === 'empty' ? [] : ANALYSES; }
-  if (t === 'measures' && sel.startsWith('id,title,created_at')) return mode === 'empty' ? [] : ADDED;
+  if (t === 'analyses') { if (mode === 'err') return { __status: 400, body: { code: '42703', message: 'column analyses.last_analyzed_at does not exist' } }; return mode === 'empty' ? [] : mode === 'batch' ? BATCH_AN : ANALYSES; }
+  if (t === 'measures' && sel.startsWith('id,title,created_at')) return mode === 'empty' ? [] : mode === 'batch' ? BATCH_AD : ADDED;
   return D.route(t, u);
 };
 const open = async (br, url, { w = 1280, h = 900, theme = 'light', mob = false, m = 'ok', pre } = {}) => {
@@ -76,6 +78,10 @@ const OLD = ['Accueil', 'Analyses internationales', 'Méthodologie'], OLDE = ['V
     const r = await pg.evaluate(() => ({ ov: document.documentElement.scrollWidth - innerWidth, cols: getComputedStyle(document.querySelector('.ac-grid')).gridTemplateColumns.split(' ').length, right: Math.max(...[...document.querySelectorAll('.activite *')].map(e => e.getBoundingClientRect().right)) }));
     rep(r.ov <= 0 && r.cols === 1 && r.right <= 400 && !errs.length, 'mobile 400 px sombre : une colonne, aucun débordement', r);
     await ctx.close(); }
+  { const { ctx, pg, errs } = await open(br, 'election.html?e=1', { m: 'batch' });
+    const r = await pg.evaluate(() => ({ an: [...document.querySelectorAll('#ac-an .ac-t')].map(x => x.getAttribute('href').split('#')[1]), ad: [...document.querySelectorAll('#ac-ad .ac-t')].map(x => x.getAttribute('href').split('#')[1]), note: document.querySelector('.ac-src').textContent, h: [...document.querySelectorAll('.ac-blk h3')].map(x => x.textContent) }));
+    rep(r.an.join() === '10,9' && r.ad.join() === '11,10,9' && /16 éléments écartés/.test(r.note) && errs.length === 0, 'dates regroupées sur un même jour (import / mise à jour en lot) : non présentées comme récentes, et signalé', r);
+    rep(r.h.join('|') === 'Analyses récemment relues|Mesures récemment enregistrées', 'intitulés honnêtes (ni « finalisées » ni « ajoutées »)', r.h); await ctx.close(); }
   { const { ctx, pg } = await open(br, 'election.html?e=1', { m: 'empty' });
     rep(await pg.locator('.activite').count() === 0 && await pg.locator('.p-grid--rubriques').count() === 1, 'sans donnée : aucun bloc d’activité (pas de coquille vide)'); await ctx.close(); }
   { const { ctx, pg, errs } = await open(br, 'election.html?e=1', { m: 'err' });

@@ -30,7 +30,7 @@
   };
   const icon = id => ic("si-i", ICONS[id] || '<circle cx="12" cy="12" r="3"/>');
   window.SiteUI = { icon };   /* réutilisé par election.js pour les rubriques de l'élection */
-  const item = (n, href) => `<li><a href="${esc(href || n.href)}" title="${esc(n.label)}"${n.id === page ? ' aria-current="page"' : ""}>${icon(n.id)}<span class="si-l">${esc(n.label)}</span></a></li>`;
+  const item = (n, href) => `<li><a href="${esc(href || n.href)}" title="${esc(n.label)}" aria-label="${esc(n.label)}"${n.id === page ? ' aria-current="page"' : ""}>${icon(n.id)}<span class="si-l">${esc(n.label)}</span></a></li>`;
   const nav = S.nav.map(n => item(n)).join("");
 
   /* Bandeau mobile (menu + nom) ; menu latéral : panneau glissant sur mobile, colonne fixe repliable sur ordinateur. Un seul menu, un seul DOM. */

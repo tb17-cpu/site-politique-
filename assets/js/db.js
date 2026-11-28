@@ -182,6 +182,17 @@
   /* Date exploitable : analysable, postérieure à 2000, pas dans le futur (marge d'un jour). Sinon null. */
   const validDate = v => { if (!v) return null; const t = Date.parse(v); return Number.isFinite(t) && t >= Date.UTC(2000, 0, 1) && t <= Date.now() + 864e5 ? t : null; };
   const CHAIN = `program_versions(version_label,publication_status,programs(publication_status,candidacies(id,election_id,publication_status,${PERSON},${PARTY})))`;
+  /* Dates regroupées : au-delà de BATCH_MAX éléments portant le même jour calendaire, on y voit un import, une relecture technique ou une
+     mise à jour en lot (rien dans le schéma ne permet de les distinguer d'un vrai travail éditorial) : ces éléments ne sont pas présentés
+     comme récents. Le nombre d'éléments écartés est joint au résultat (propriété « excluded ») pour que la page le dise. */
+  const BATCH_MAX = 5;
+  /* Jour calendaire à Paris (aaaa-mm-jj) : le même pour le regroupement, l'attribut datetime et l'affichage. */
+  const dayKey = t => new Date(t).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+  const dropBatchDays = list => {
+    const n = new Map(); list.forEach(x => { const k = dayKey(x.when); n.set(k, (n.get(k) || 0) + 1); });
+    const kept = list.filter(x => n.get(dayKey(x.when)) <= BATCH_MAX);
+    kept.excluded = list.length - kept.length; return kept;
+  };
   /* Une ligne par mesure (sa dernière analyse datée), mesure publiée et rattachée à l'élection. */
   const latestPerMeasure = (list, electionId) => {
     const best = new Map();
@@ -191,10 +202,10 @@
       const cur = best.get(m.id);
       if (!cur || t > cur.when) best.set(m.id, { id: m.id, title: m.title, analysisTitle: a.analysis_title || "", when: t, cand: m.program_versions.programs.candidacies });
     });
-    return [...best.values()].sort((a, b) => b.when - a.when);
+    return dropBatchDays([...best.values()].sort((a, b) => b.when - a.when));
   };
   const D = {
-    DbError, humanMessage, classify, isRelationAbsent, isSchemaCacheMiss, isSchemaError, settle, rows, raw, one, count,
+    dayKey, DbError, humanMessage, classify, isRelationAbsent, isSchemaCacheMiss, isSchemaError, settle, rows, raw, one, count,
 
     /* Dossiers « Comprendre le pays » : lecture indépendante du chargement des élections et des candidats.
        1) liste des dossiers publiés (sans contenu lourd), 2) contenu du dossier du pays. Les références (sources) sont
@@ -339,7 +350,7 @@
       select: `id,title,created_at,publication_status,${CHAIN}`,
       filter: { created_at: "not.is.null" }, order: "created_at.desc"
     }).then(r => r.filter(chainOk).filter(inElection(electionId)).map(m => ({ id: m.id, title: m.title, when: validDate(m.created_at), cand: m.program_versions.programs.candidacies }))
-      .filter(x => x.when !== null).sort((a, b) => b.when - a.when)),
+      .filter(x => x.when !== null).sort((a, b) => b.when - a.when)).then(dropBatchDays),
     relations: ids => rows("measure_relations", { filter: { or: `(measure_a_id.in.(${ids.join(",")}),measure_b_id.in.(${ids.join(",")}))` } }),
 
     indicators: () => rows("indicators", { order: "domain.asc,name.asc" }),

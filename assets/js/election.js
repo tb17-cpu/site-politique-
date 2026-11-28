@@ -69,7 +69,7 @@
     const bar = document.getElementById("elec-bar"), side = document.getElementById("side-elec"), sec = side && side.closest(".side-sec");
     const scoped = body.dataset.scope === "election" && cur;
     /* Rubriques de l'élection : dans le menu latéral (mêmes liens qu'avant, avec l'élection active). */
-    if (side) side.innerHTML = scoped ? `<ul>${S.electionNav.map(n => `<li><a href="${esc(hrefFor(n.href, cur.id))}" title="${esc(n.label)}"${n.id === navKey ? ' aria-current="page"' : ""}>${window.SiteUI ? window.SiteUI.icon(n.id) : ""}<span class="si-l">${esc(n.label)}</span></a></li>`).join("")}</ul>` : "";
+    if (side) side.innerHTML = scoped ? `<ul>${S.electionNav.map(n => `<li><a href="${esc(hrefFor(n.href, cur.id))}" title="${esc(n.label)}" aria-label="${esc(n.label)}"${n.id === navKey ? ' aria-current="page"' : ""}>${window.SiteUI ? window.SiteUI.icon(n.id) : ""}<span class="si-l">${esc(n.label)}</span></a></li>`).join("")}</ul>` : "";
     if (sec) sec.classList.toggle("has-links", !!scoped);
     if (!bar) return;
     if (!scoped) { bar.innerHTML = ""; return; }

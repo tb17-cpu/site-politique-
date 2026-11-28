@@ -138,8 +138,8 @@
   /* ---- Activité récente : dernières analyses de fond (analyses.last_analyzed_at) et dernières mesures ajoutées (measures.created_at) ----
      Lignes publiées uniquement, dates exactes de la base, jamais de date de repli ; un bloc sans donnée fiable n'est pas affiché. */
   const SHOWN = 5, CAP = 60;
-  const settleList = p => p.then(r => ({ rows: r }), err => { console.warn("[Au résultat] Activité récente indisponible (" + DB.classify(err) + ")", err && err.message); return { rows: [], error: DB.classify(err) }; });
-  const dshort = t => new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+  const settleList = p => p.then(r => ({ rows: r, excluded: r.excluded || 0 }), err => { console.warn("[Au résultat] Activité récente indisponible (" + DB.classify(err) + ")", err && err.message); return { rows: [], error: DB.classify(err) }; });
+  const dshort = t => new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Paris" });
   const actWho = c => { const n = c && c.people ? pname(c.people) : "", pt = c && c.parties ? (c.parties.acronym || c.parties.name || "") : ""; return [n, pt].filter(Boolean).map(x => e(x)).join(" · "); };
   const actBlock = (id, title, list, verb, all, el) => {
     if (list.error) return `<div class="ac-blk" id="${id}"><h3>${e(title)}</h3><p class="ac-note">Indisponible pour le moment.</p></div>`;
@@ -148,12 +148,14 @@
     return `<div class="ac-blk" id="${id}"><h3>${e(title)}</h3><ul class="ac-list">${rows.map((x, i) => `<li${i >= SHOWN ? " hidden" : ""}>
       <a class="ac-t" href="${e(Election.hrefFor("mesure.html", el.id) + "#" + encodeURIComponent(x.id))}">${e(x.title || "Mesure")}</a>
       <span class="ac-w">${actWho(x.cand)}</span>
-      <time class="ac-d" datetime="${new Date(x.when).toISOString().slice(0, 10)}">${e(verb)} ${e(dshort(x.when))}</time></li>`).join("")}</ul>
+      <time class="ac-d" datetime="${DB.dayKey(x.when)}">${e(verb)} ${e(dshort(x.when))}</time></li>`).join("")}</ul>
       ${rows.length > SHOWN ? `<button type="button" class="ac-all" aria-expanded="false" data-more="${rows.length - SHOWN}" data-all="${e(all)}">${e(all)} (${rows.length})</button>` : ""}</div>`;
   };
   const activityBlock = (a, el) => {
-    const h = actBlock("ac-an", "Dernières analyses", a.analyses, "Analysée le", "Voir toutes les analyses", el) + actBlock("ac-ad", "Derniers ajouts", a.added, "Ajoutée le", "Voir tous les ajouts", el);
-    return h ? `<section class="activite" aria-labelledby="ac-h"><h2 id="ac-h" class="ac-h">Activité récente</h2><div class="ac-grid">${h}</div></section>` : "";
+    const h = actBlock("ac-an", "Analyses récemment relues", a.analyses, "Dernière analyse le", "Voir toutes les analyses", el) + actBlock("ac-ad", "Mesures récemment enregistrées", a.added, "Enregistrée le", "Voir toutes les mesures", el);
+    const ex = (a.analyses.excluded || 0) + (a.added.excluded || 0);
+    const note = `Dates telles qu’enregistrées dans la base : « dernière analyse » pour les analyses, date d’enregistrement pour les mesures. Un jour qui regroupe un grand nombre d’éléments (import, mise à jour en lot) n’est pas présenté comme une nouveauté${ex ? ` : ${plural(ex, "élément écarté", "éléments écartés")}` : ""}.`;
+    return h ? `<section class="activite" aria-labelledby="ac-h"><h2 id="ac-h" class="ac-h">Activité récente</h2><p class="ac-src">${e(note)}</p><div class="ac-grid">${h}</div></section>` : "";
   };
   const actWire = root => root.addEventListener("click", ev => {
     const b = ev.target.closest && ev.target.closest(".ac-all"); if (!b) return;
