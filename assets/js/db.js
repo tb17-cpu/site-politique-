@@ -179,6 +179,20 @@
   function settle(promise, empty, label) {
     return Promise.resolve(promise).catch(err => { const kind = classify(err); console.warn("[Au résultat] " + label + " : chargement impossible (" + kind + (err && err.code ? ", " + err.code : "") + ")", err && err.message); return Object.assign({}, empty, { error: kind }); });
   }
+  /* Date exploitable : analysable, postérieure à 2000, pas dans le futur (marge d'un jour). Sinon null. */
+  const validDate = v => { if (!v) return null; const t = Date.parse(v); return Number.isFinite(t) && t >= Date.UTC(2000, 0, 1) && t <= Date.now() + 864e5 ? t : null; };
+  const CHAIN = `program_versions(version_label,publication_status,programs(publication_status,candidacies(id,election_id,publication_status,${PERSON},${PARTY})))`;
+  /* Une ligne par mesure (sa dernière analyse datée), mesure publiée et rattachée à l'élection. */
+  const latestPerMeasure = (list, electionId) => {
+    const best = new Map();
+    list.forEach(a => {
+      const m = a && a.measures, t = validDate(a && a.last_analyzed_at);
+      if (t === null || !chainOk(m) || !inElection(electionId)(m)) return;
+      const cur = best.get(m.id);
+      if (!cur || t > cur.when) best.set(m.id, { id: m.id, title: m.title, analysisTitle: a.analysis_title || "", when: t, cand: m.program_versions.programs.candidacies });
+    });
+    return [...best.values()].sort((a, b) => b.when - a.when);
+  };
   const D = {
     DbError, humanMessage, classify, isRelationAbsent, isSchemaCacheMiss, isSchemaError, settle, rows, raw, one, count,
 
@@ -314,6 +328,18 @@
       select: `*,program_versions(version_label,publication_status,programs(publication_status,candidacies(id,election_id,publication_status,${PERSON},${PARTY}))),measure_themes!inner(theme_id)`,
       filter: { "measure_themes.theme_id": `in.(${themeIds.join(",")})` }, order: "display_order.asc"
     }).then(r => r.filter(chainOk).filter(inElection(electionId))),
+    /* ---- Activité récente d'une élection (page d'accueil de l'élection) ----
+       Seules des lignes publiées, dont toute la chaîne parente (mesure → version → programme → candidature → candidat) est publiée.
+       Aucune date n'est déduite : une ligne sans date valide est écartée, jamais datée « d'office ». */
+    recentAnalyses: electionId => rows("analyses", {
+      select: `id,measure_id,analysis_title,last_analyzed_at,publication_status,measures(id,title,publication_status,${CHAIN})`,
+      filter: { last_analyzed_at: "not.is.null" }, order: "last_analyzed_at.desc"
+    }).then(r => latestPerMeasure(r, electionId)),
+    recentMeasures: electionId => rows("measures", {
+      select: `id,title,created_at,publication_status,${CHAIN}`,
+      filter: { created_at: "not.is.null" }, order: "created_at.desc"
+    }).then(r => r.filter(chainOk).filter(inElection(electionId)).map(m => ({ id: m.id, title: m.title, when: validDate(m.created_at), cand: m.program_versions.programs.candidacies }))
+      .filter(x => x.when !== null).sort((a, b) => b.when - a.when)),
     relations: ids => rows("measure_relations", { filter: { or: `(measure_a_id.in.(${ids.join(",")}),measure_b_id.in.(${ids.join(",")}))` } }),
 
     indicators: () => rows("indicators", { order: "domain.asc,name.asc" }),

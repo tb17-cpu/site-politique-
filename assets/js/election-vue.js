@@ -134,6 +134,34 @@
       return l.some(d => Object.keys(d).some(k => /country/i.test(k) && /(^|_)id$|^country$/i.test(k) && String(d[k]) === cid)); },
     err => { console.warn("[Au résultat] Dossier pays indisponible (" + DB.classify(err) + ")", err); return false; });
 
+
+  /* ---- Activité récente : dernières analyses de fond (analyses.last_analyzed_at) et dernières mesures ajoutées (measures.created_at) ----
+     Lignes publiées uniquement, dates exactes de la base, jamais de date de repli ; un bloc sans donnée fiable n'est pas affiché. */
+  const SHOWN = 5, CAP = 60;
+  const settleList = p => p.then(r => ({ rows: r }), err => { console.warn("[Au résultat] Activité récente indisponible (" + DB.classify(err) + ")", err && err.message); return { rows: [], error: DB.classify(err) }; });
+  const dshort = t => new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+  const actWho = c => { const n = c && c.people ? pname(c.people) : "", pt = c && c.parties ? (c.parties.acronym || c.parties.name || "") : ""; return [n, pt].filter(Boolean).map(x => e(x)).join(" · "); };
+  const actBlock = (id, title, list, verb, all, el) => {
+    if (list.error) return `<div class="ac-blk" id="${id}"><h3>${e(title)}</h3><p class="ac-note">Indisponible pour le moment.</p></div>`;
+    if (!list.rows.length) return "";
+    const rows = list.rows.slice(0, CAP);
+    return `<div class="ac-blk" id="${id}"><h3>${e(title)}</h3><ul class="ac-list">${rows.map((x, i) => `<li${i >= SHOWN ? " hidden" : ""}>
+      <a class="ac-t" href="${e(Election.hrefFor("mesure.html", el.id) + "#" + encodeURIComponent(x.id))}">${e(x.title || "Mesure")}</a>
+      <span class="ac-w">${actWho(x.cand)}</span>
+      <time class="ac-d" datetime="${new Date(x.when).toISOString().slice(0, 10)}">${e(verb)} ${e(dshort(x.when))}</time></li>`).join("")}</ul>
+      ${rows.length > SHOWN ? `<button type="button" class="ac-all" aria-expanded="false" data-more="${rows.length - SHOWN}" data-all="${e(all)}">${e(all)} (${rows.length})</button>` : ""}</div>`;
+  };
+  const activityBlock = (a, el) => {
+    const h = actBlock("ac-an", "Dernières analyses", a.analyses, "Analysée le", "Voir toutes les analyses", el) + actBlock("ac-ad", "Derniers ajouts", a.added, "Ajoutée le", "Voir tous les ajouts", el);
+    return h ? `<section class="activite" aria-labelledby="ac-h"><h2 id="ac-h" class="ac-h">Activité récente</h2><div class="ac-grid">${h}</div></section>` : "";
+  };
+  const actWire = root => root.addEventListener("click", ev => {
+    const b = ev.target.closest && ev.target.closest(".ac-all"); if (!b) return;
+    const open = b.getAttribute("aria-expanded") !== "true", ul = b.parentElement.querySelector(".ac-list");
+    [...ul.children].forEach((li, i) => { if (i >= SHOWN) li.hidden = !open; });
+    b.setAttribute("aria-expanded", String(open)); b.textContent = open ? "Réduire la liste" : `${b.dataset.all} (${ul.children.length})`;
+  });
+
   Election.need(mount).then(el => {
     if (!el) return;
     const st = Election.status(el);
@@ -141,7 +169,7 @@
     $("p-title").textContent = Election.name(el);
     $("p-label").textContent = "Vue d’ensemble" + (st.label ? " · " + st.label : "");
     $("p-lede").innerHTML = UI.richInline(el.description) || "Candidatures, programmes, thématiques, comparateur et indicateurs de cette élection.";
-    UI.mount(mount, async () => ({ cands: await DB.candidacies(el.id), progs: await DB.programs(el.id), polls: await DB.settle(DB.polls(el.id), { rows: [] }, "Sondages"), results: await DB.settle(DB.results(el.id), { rounds: [] }, "Résultats"), dossier: await dossierOf(el) }), d => {
+    UI.mount(mount, async () => ({ cands: await DB.candidacies(el.id), progs: await DB.programs(el.id), polls: await DB.settle(DB.polls(el.id), { rows: [] }, "Sondages"), results: await DB.settle(DB.results(el.id), { rounds: [] }, "Résultats"), dossier: await dossierOf(el), activity: { analyses: await settleList(DB.recentAnalyses(el.id)), added: await settleList(DB.recentMeasures(el.id)) } }), d => {
       const nm = d.progs.reduce((n, p) => n + (p.program_versions || []).reduce((k, v) => k + (v.measures || []).length, 0), 0);
       const sections = [
         ["candidats", "Candidats", d.cands.length ? plural(d.cands.length, "candidature", "candidatures") : "Aucune candidature enregistrée"],
@@ -150,8 +178,8 @@
         ["comparateur", "Comparateur", "Comparer les mesures de candidats différents"],
         ["indicateurs", "Indicateurs", "Données et sources du pays"]].concat(d.dossier ? [["pays", "Comprendre le pays", "Le contexte politique, économique et institutionnel"]] : []);
       const hrefs = { candidats: "candidats.html", programmes: "programmes.html", thematiques: "thematiques.html", comparateur: "comparateur.html", indicateurs: "indicateurs.html", pays: "pays.html" };
-      return `<div class="e-grid"><div class="e-main"><div class="p-grid p-grid--rubriques">${sections.map(s => `<a class="p-cell" href="${hrefs[s[0]]}"><span class="tag">${e(s[1])}</span><h3>${e(s[2])}</h3></a>`).join("")}</div>
+      return `${activityBlock(d.activity, el)}<div class="e-grid"><div class="e-main"><div class="p-grid p-grid--rubriques">${sections.map(s => `<a class="p-cell" href="${hrefs[s[0]]}"><span class="tag">${e(s[1])}</span><h3>${e(s[2])}</h3></a>`).join("")}</div>
         ${resultsBlock(d.results)}${pollBlock(d.polls)}${refsBlock(el)}</div>${calendar(el, st)}</div>`;
-    }, { loading: "Chargement de l’élection…", isEmpty: () => false, after: el => { pollWire(el); resWire(el); } });
+    }, { loading: "Chargement de l’élection…", isEmpty: () => false, after: el => { pollWire(el); resWire(el); actWire(el); } });
   });
 })();

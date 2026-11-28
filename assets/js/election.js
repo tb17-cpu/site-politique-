@@ -66,15 +66,16 @@
 
   /* ---- Barre de rubriques de l'élection active ---- */
   function renderBar() {
-    const bar = document.getElementById("elec-bar"); if (!bar) return;
-    if (body.dataset.scope !== "election" || !cur) { bar.innerHTML = ""; return; }
+    const bar = document.getElementById("elec-bar"), side = document.getElementById("side-elec"), sec = side && side.closest(".side-sec");
+    const scoped = body.dataset.scope === "election" && cur;
+    /* Rubriques de l'élection : dans le menu latéral (mêmes liens qu'avant, avec l'élection active). */
+    if (side) side.innerHTML = scoped ? `<ul>${S.electionNav.map(n => `<li><a href="${esc(hrefFor(n.href, cur.id))}" title="${esc(n.label)}"${n.id === navKey ? ' aria-current="page"' : ""}>${window.SiteUI ? window.SiteUI.icon(n.id) : ""}<span class="si-l">${esc(n.label)}</span></a></li>`).join("")}</ul>` : "";
+    if (sec) sec.classList.toggle("has-links", !!scoped);
+    if (!bar) return;
+    if (!scoped) { bar.innerHTML = ""; return; }
     const st = status(cur);
     bar.innerHTML = `<div class="elec-bar"><div class="wrap">
-      <div class="eb-title"><span class="label">Élection</span><b>${esc(name(cur))}</b>${st.label ? `<span class="eb-st eb-${st.key}">${esc(st.label)}</span>` : ""}</div>
-      <nav class="eb-nav" aria-label="Rubriques de l’élection"><ul>${S.electionNav.map(n =>
-        `<li><a href="${esc(hrefFor(n.href, cur.id))}"${n.id === navKey ? ' aria-current="page"' : ""}>${esc(n.label)}</a></li>`).join("")}</ul></nav></div></div>`;
-    const cu = bar.querySelector('.eb-nav a[aria-current="page"]'), ul = cu && cu.closest("ul");
-    if (ul && ul.scrollWidth > ul.clientWidth) ul.scrollLeft = Math.max(0, cu.offsetLeft - (ul.clientWidth - cu.offsetWidth) / 2);
+      <div class="eb-title"><span class="label">Élection</span><b>${esc(name(cur))}</b>${st.label ? `<span class="eb-st eb-${st.key}">${esc(st.label)}</span>` : ""}</div></div></div>`;
   }
 
   /* ---- Liens : l'élection active suit le visiteur ---- */
