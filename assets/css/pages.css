@@ -95,22 +95,25 @@ a.p-cell:hover{background:var(--surface-hover);border-color:var(--accent-dim);te
 .p-sec{padding-block:var(--s-5) var(--s-2)}
 @media (max-width:700px){.p-head{padding-block:var(--s-3)}.p-sec{padding-block:var(--s-4) var(--s-2)}}
 
-/* ---------- Activité récente (accueil de l'élection) ---------- */
-.activite{margin-bottom:var(--s-6)}
-.ac-h{font-family:var(--f-mono);font-size:12px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:var(--s-3)}
-.ac-src{font-size:.8125rem;color:var(--muted);max-width:70ch;margin-bottom:var(--s-3)}
-.ac-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-5) var(--s-6);align-items:start}
-.ac-blk{min-width:0;border-top:2px solid var(--accent);padding-top:var(--s-2)}
-.ac-blk h3{font-size:1.0625rem;margin-bottom:var(--s-1)}
-.ac-list{list-style:none;margin:0;padding:0}
-.ac-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--s-3);row-gap:2px;padding:var(--s-2) 0;border-bottom:1px solid var(--line-soft)}
+/* ---------- Activité récente (accueil de l'élection) : deux menus déroulants compacts, fond un peu plus sombre, lignes en petites cartes ---------- */
+.activite{margin-bottom:var(--s-5)}
+.ac-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-3);align-items:start}
+.ac-blk{min-width:0;background:var(--surface-2);border:1px solid var(--line-soft);border-radius:var(--r)}
+.ac-blk>summary{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);min-height:var(--tap);padding:0 var(--s-3);cursor:pointer;list-style:none;font-weight:600;font-size:.9375rem;color:var(--fg)}
+.ac-blk>summary::-webkit-details-marker{display:none}
+.ac-blk>summary::after{content:"";flex:none;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:-4px 2px 0 var(--s-2);transition:transform .15s}
+.ac-blk[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+.ac-st{flex:1;min-width:0}
+.ac-n{font-family:var(--f-mono);font-size:12px;font-weight:600;color:var(--muted)}
+.ac-list{list-style:none;margin:0;padding:0 var(--s-2) var(--s-2);display:grid;gap:var(--s-1)}
+.ac-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--s-3);row-gap:1px;padding:var(--s-2) var(--s-3);background:var(--surface);border:1px solid var(--line-soft);border-radius:var(--r-sm)}
 .ac-list li[hidden]{display:none}
-.ac-t{grid-column:1;font-weight:600;color:var(--fg);overflow-wrap:anywhere;min-height:24px}
+.ac-t{grid-column:1;font-weight:600;font-size:.875rem;line-height:1.35;color:var(--fg);overflow-wrap:anywhere}
 .ac-t:hover{color:var(--accent)}
-.ac-w{grid-column:1;font-size:.8125rem;color:var(--fg-2);min-width:0;overflow-wrap:anywhere}
-.ac-d{grid-column:2;grid-row:1 / span 2;align-self:center;font-family:var(--f-mono);font-size:12px;color:var(--muted);text-align:right;white-space:nowrap}
-.ac-all{margin-top:var(--s-2);min-height:var(--tap);padding:0 var(--s-3);border:1px solid var(--control-line);border-radius:var(--r-sm);background:var(--surface);color:var(--accent);font:inherit;font-size:.875rem;font-weight:600;cursor:pointer}
+.ac-w{grid-column:1;font-size:.75rem;color:var(--fg-2);min-width:0;overflow-wrap:anywhere}
+.ac-d{grid-column:2;grid-row:1 / span 2;align-self:center;font-family:var(--f-mono);font-size:11px;color:var(--muted);text-align:right;white-space:nowrap}
+.ac-all{margin:0 var(--s-2) var(--s-2);min-height:var(--tap);padding:0 var(--s-3);border:1px solid var(--control-line);border-radius:var(--r-sm);background:var(--surface);color:var(--accent);font:inherit;font-size:.8125rem;font-weight:600;cursor:pointer}
 .ac-all:hover{border-color:var(--accent)}
-.ac-note{font-size:.875rem;color:var(--muted)}
+.ac-note{font-size:.8125rem;color:var(--muted);padding:0 var(--s-3) var(--s-3)}
 @media (max-width:900px){.ac-grid{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:480px){.ac-list li{grid-template-columns:minmax(0,1fr)}.ac-d{grid-column:1;grid-row:auto;text-align:left;white-space:normal}}
