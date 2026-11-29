@@ -47,7 +47,7 @@ const OLD = ['Accueil', 'Analyses internationales', 'Méthodologie'], OLDE = ['V
 (async () => {
   const br = await chromium.launch();
   /* ---------- Activité récente : contenu, ordre, dates, exclusions ---------- */
-  for (const th of ['light', 'dark']) {
+  for (const th of ['light']) {
     const { ctx, pg, errs } = await open(br, 'election.html?e=1', { theme: th });
     const r = await pg.evaluate(() => {
       const rows = id => [...document.querySelectorAll(`#${id} .ac-list li`)].map(li => ({ t: li.querySelector('.ac-t').textContent, href: li.querySelector('.ac-t').getAttribute('href'), d: li.querySelector('.ac-d').textContent, dt: li.querySelector('time').getAttribute('datetime'), hid: li.hidden, w: li.querySelector('.ac-w').textContent }));
@@ -74,7 +74,7 @@ const OLD = ['Accueil', 'Analyses internationales', 'Méthodologie'], OLDE = ['V
     }
     await ctx.close();
   }
-  { const { ctx, pg, errs } = await open(br, 'election.html?e=1', { w: 400, h: 800, mob: true, theme: 'dark' });
+  { const { ctx, pg, errs } = await open(br, 'election.html?e=1', { w: 400, h: 800, mob: true, theme: 'light' });
     const r = await pg.evaluate(() => ({ ov: document.documentElement.scrollWidth - innerWidth, cols: getComputedStyle(document.querySelector('.ac-grid')).gridTemplateColumns.split(' ').length, right: Math.max(...[...document.querySelectorAll('.activite *')].map(e => e.getBoundingClientRect().right)) }));
     rep(r.ov <= 0 && r.cols === 1 && r.right <= 400 && !errs.length, 'mobile 400 px sombre : une colonne, aucun débordement', r);
     await ctx.close(); }
@@ -89,7 +89,7 @@ const OLD = ['Accueil', 'Analyses internationales', 'Méthodologie'], OLDE = ['V
     rep(/Indisponible/.test(t) && await pg.locator('.p-grid--rubriques').count() === 1 && await pg.locator('#ac-ad .ac-list li').count() > 0, 'colonne last_analyzed_at absente : bloc signalé indisponible, reste de la page intact', t); await ctx.close(); }
 
   /* ---------- Menu latéral : ordinateur ---------- */
-  for (const th of ['light', 'dark']) {
+  for (const th of ['light']) {
     const { ctx, pg, errs } = await open(br, 'election.html?e=1', { theme: th });
     const r = await pg.evaluate(() => ({ labels: [...document.querySelectorAll('.side-nav a .si-l')].map(x => x.textContent), side: document.getElementById('site-menu').getBoundingClientRect().width, pad: parseFloat(getComputedStyle(document.body).paddingLeft), hdr: getComputedStyle(document.querySelector('.site-header')).display, close: getComputedStyle(document.querySelector('.side-close')).display, ov: document.documentElement.scrollWidth - innerWidth, hh: getComputedStyle(document.documentElement).getPropertyValue('--header-h') }));
     rep([...OLD, ...OLDE].every(l => r.labels.includes(l)), `${th} ordinateur : toutes les rubriques présentes`, r.labels);
@@ -110,13 +110,13 @@ const OLD = ['Accueil', 'Analyses internationales', 'Méthodologie'], OLDE = ['V
   }
 
   /* ---------- Menu latéral : mobile ---------- */
-  for (const th of ['light', 'dark']) {
+  for (const th of ['light']) {
     const { ctx, pg, errs } = await open(br, 'election.html?e=1', { w: 400, h: 800, mob: true, theme: th });
     const c0 = await pg.evaluate(() => { const s = document.getElementById('site-menu'), b = s.getBoundingClientRect(), cs = getComputedStyle(s); return { vis: cs.visibility, right: b.right, pad: parseFloat(getComputedStyle(document.body).paddingLeft), btn: document.querySelector('.menu-btn').getBoundingClientRect().width, exp: document.querySelector('.menu-btn').getAttribute('aria-expanded'), ov: document.documentElement.scrollWidth - innerWidth, hh: document.querySelector('.site-header').getBoundingClientRect().height }; });
     rep(c0.vis === 'hidden' && c0.right <= 0 && c0.pad === 0 && c0.btn >= 44 && c0.exp === 'false' && c0.ov <= 0 && c0.hh <= 70, `${th} mobile : menu fermé hors écran, sans emprise (bandeau ${c0.hh} px)`, c0);
     await pg.locator('.menu-btn').click(); await pg.waitForTimeout(350);
     const o = await pg.evaluate(() => { const s = document.getElementById('site-menu'), b = s.getBoundingClientRect(); return { left: b.left, w: b.width, labels: [...s.querySelectorAll('.si-l')].map(x => x.textContent), exp: document.querySelector('.menu-btn').getAttribute('aria-expanded'), sel: !!document.getElementById('elec-select').offsetParent, th: !!s.querySelector('.theme-pick'), lock: document.body.classList.contains('side-lock'), focus: document.activeElement.className, bd: !document.getElementById('side-backdrop').hidden }; });
-    rep(o.left === 0 && o.w <= 344 && [...OLD, ...OLDE].every(l => o.labels.includes(l)) && o.exp === 'true' && o.sel && o.th && o.lock && o.bd, `${th} mobile : panneau ouvert à gauche avec toutes les rubriques, élection et apparence`, o);
+    rep(o.left === 0 && o.w <= 344 && [...OLD, ...OLDE].every(l => o.labels.includes(l)) && o.exp === 'true' && o.sel && o.lock && o.bd, `${th} mobile : panneau ouvert à gauche avec toutes les rubriques et le choix d’élection`, o);
     if (th === 'light') {
       const tab = async n => { for (let i = 0; i < n; i++) await pg.keyboard.press('Tab'); return pg.evaluate(() => !!document.activeElement.closest('#site-menu')); };
       rep(await tab(25), 'mobile : le focus reste piégé dans le panneau');

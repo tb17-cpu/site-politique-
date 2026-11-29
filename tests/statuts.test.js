@@ -108,7 +108,7 @@ const M=[
    const hex2rgb=h=>`rgb(${[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(', ')})`;
    const rgb=c=>c.match(/\d+/g).slice(0,3).map(Number),lum=([r,g,b])=>{const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(r)+.7152*f(g)+.0722*f(b)};
    const ct=(t,bg)=>{const a=lum(rgb(t))+.05,b=lum(rgb(bg))+.05;return Math.max(a,b)/Math.min(a,b)};
-   for(const th of ['light','dark']){
+   for(const th of ['light']){
     const cols=await p.evaluate(th=>{document.documentElement.setAttribute('data-theme',th);const h=document.createElement('div');document.body.appendChild(h);const out=['official_program','party_position','candidate_pledge','recent_announcement','press_reported'].map(k=>{h.innerHTML=UI.formalization({status:k,date:'2026-10-02'});const f=h.querySelector('.fs'),i=f.querySelector('i'),c=getComputedStyle(f);return {k,dot:getComputedStyle(i).backgroundColor,fg:c.color,bg:c.backgroundColor,ring:c.boxShadow}});h.remove();return out},th);
     rep(cols.every(c=>c.bg===hex2rgb(PROD[c.k])&&th==='light'||c.fg===hex2rgb(PROD[c.k])&&th==='dark'),`${w}px ${th} : couleurs de production exactes (clair = fond de la pastille ; sombre = texte)`,cols.map(c=>[c.k,c.fg,c.bg]));
     rep(cols.every(c=>c.ring.includes(hex2rgb(PROD[c.k]))),`${w}px ${th} : contour de la pastille = couleur de production`,cols.map(c=>c.ring));

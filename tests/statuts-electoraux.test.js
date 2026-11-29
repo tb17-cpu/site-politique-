@@ -53,7 +53,7 @@ const card=async p=>{await p.waitForSelector('.cand-id,#f-body',{timeout:4000}).
 const list=async p=>{await p.waitForSelector('.cand',{timeout:4000});return p.locator('.cand').evaluateAll(a=>a.map(x=>({t:x.innerText,badge:(x.querySelector('.statut')||{}).innerText||'',prov:!!x.querySelector('.statut--prov')})))};
 const OUT=/Élu|Qualifié|Éliminé|Battu/i;
 (async()=>{
- for(const [w,th] of [[1280,'light'],[400,'dark']]){
+ for(const [w,th] of [[1280,'light'],[400,'light']]){
   const T=`${th} ${w}px`;
   // 1 / 2 : valeurs brutes « elected » / « winner » sans résultat
   await page(w,'candidat.html#A-s1',async p=>{const c=await card(p);rep(!c.has&&!/Élu/.test(c.all.replace(/Élue?s?\b.*?(présidentiel)/i,'')),`${T} 1. « elected » sans résultat : aucun statut Élu, aucune carte`,c.t);},null,th);

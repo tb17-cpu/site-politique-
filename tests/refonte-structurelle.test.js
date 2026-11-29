@@ -19,7 +19,7 @@ const open = async (br, url, { w, th, route = D.route }) => {
 };
 (async () => {
   const br = await chromium.launch();
-  for (const th of ['light', 'dark']) for (const w of [1280, 400]) {
+  for (const th of ['light']) for (const w of [1280, 400]) {
     const T = `${th}/${w}`;
     // ---- accueil
     let { ctx, pg, errs } = await open(br, 'index.html', { w, th });

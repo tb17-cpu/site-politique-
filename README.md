@@ -49,11 +49,10 @@ Le sélecteur de l'en-tête liste les élections publiées de Supabase (aucune n
 
 Un point plein signale un chiffre lu dans une source consultée, un point creux une estimation à confirmer. Dans `data-analyses.js`, le suffixe `^` produit le point plein et `~` le point creux.
 
-## Apparence : clair, sombre, automatique
-- **Une seule source de couleurs :** `assets/css/tokens.css` (clair par défaut ; `:root[data-theme="dark"]` pour le sombre). Aucun autre fichier CSS ne contient de couleur en dur ; la seule exception est hors CSS : `assets/js/theme-init.js` écrit en dur les deux couleurs de la barre du navigateur mobile (`<meta name="theme-color">`, qui ne lit pas les variables CSS) ; elles doivent suivre `--header-bg`. Changer l'identité = changer `tokens.css` (et ces deux valeurs).
-- **Choix de l'utilisateur :** sélecteur « Apparence » de l'en-tête (Automatique, Clair, Sombre), construit par `assets/js/layout.js`. Le choix est mémorisé dans `localStorage` (clé `ar.theme`) ; sans choix enregistré, ou si le stockage est bloqué, le site s'ouvre en **clair**, quel que soit le réglage du système. « Automatique » (suivre le système et réagir en direct à son changement) n'est actif que si le visiteur le choisit.
-- **Pas de flash :** `assets/js/theme-init.js` est chargé en tête de chaque page, de façon synchrone, avant les feuilles de style ; il pose `<html data-theme>` avant le premier affichage. Sans JavaScript, la page reste en clair.
-- **Les cinq statuts de formalisation** gardent leurs libellés et les couleurs de la version en production : `#86aee8` (programme officiel), `#6fbcc8` (position du parti), `#aa9bdb` (engagement du candidat), `#d4a47e` (annonce récente), `#c791a6` (presse). En clair, la teinte est le fond de la pastille (texte `--fs-ink`) ; en sombre, c'est le texte et le contour sur un fond très sombre teinté. Contraste texte/pastille ≥ 7:1 dans les deux modes ; `tests/statuts.test.js` vérifie les valeurs exactes.
+## Apparence : un seul mode (clair)
+- **Une seule source de couleurs :** `assets/css/tokens.css` (mode clair uniquement ; le mode sombre et le sélecteur d'apparence ont été supprimés). Aucun autre fichier CSS ne contient de couleur en dur ; la seule exception est hors CSS : `assets/js/theme-init.js` écrit en dur la couleur de la barre du navigateur mobile (`<meta name="theme-color">`, qui ne lit pas les variables CSS) ; elle doit suivre `--header-bg`.
+- **Ancien réglage :** `assets/js/theme-init.js` efface la clé `ar.theme` que d'anciennes visites ont pu mémoriser.
+- **Les cinq statuts de formalisation** gardent leurs libellés et les couleurs de la version en production : `#86aee8` (programme officiel), `#6fbcc8` (position du parti), `#aa9bdb` (engagement du candidat), `#d4a47e` (annonce récente), `#c791a6` (presse). La teinte est le fond de la pastille (texte `--fs-ink`). Contraste texte/pastille ≥ 7:1 dans les deux modes ; `tests/statuts.test.js` vérifie les valeurs exactes.
 - **Focus clavier :** contour de 3 px (`--focus`, `--focus-bar` sur les bandeaux marine et le pied de page).
 - **Regroupement des mesures d'une fiche candidat :** une mesure multi-thèmes va dans le thème de plus petit `display_order` (puis nom, puis id) ; ordre des groupes fixe, « Autres propositions » en dernier. Aucune dépendance à l'ordre renvoyé par la base.
 - **Tests :** `tests/apparence.test.js` (thème, mémorisation, flash, focus) et `tests/regroupement.test.js` (multi-thèmes, ordres aléatoires, repli de jointure). Comme les autres tests Playwright, ils attendent un serveur sur `http://localhost:8765/site-politique-/`.
@@ -64,7 +63,7 @@ Les champs rédigés dans Supabase restent du **Markdown** (jamais du HTML) ; le
 - **Point d'entrée commun :** `UI.rich(texte)` (blocs : paragraphes, `## Sous-titre`, listes `- ` et `1. `, `**gras**`, retours à la ligne) et `UI.richInline(texte)` (contextes sans bloc : citation, chapô, carte), dans `assets/js/ui.js`. Aucune page ne contient de traitement Markdown propre ; sans le moteur, le texte est simplement échappé.
 - **Champs compatibles :** profil et biographie des candidats, description des programmes et des thématiques/familles, tous les champs d'une mesure (objectif, mécanisme, publics, modalités, évaluations des analyses…), cellules du comparateur, définition et méthodologie des indicateurs, descriptions d'élection (chapô, accueil, choix d'élection), notes de sources, textes des cas et dossiers pays. Les textes sans Markdown s'affichent comme avant.
 - **Style :** `assets/css/markdown.css` (variables de `tokens.css` uniquement). Gras et puces : couleur identitaire `--accent` ; vraies puces (`::marker`) ; sous-titres en serif avec filet `--accent-dim`.
-- **Tests :** `tests/markdown.test.js` (moteur, 100 contenus malveillants, 8 pages en clair/sombre, desktop/mobile, rétrocompatibilité).
+- **Tests :** `tests/markdown.test.js` (moteur, 100 contenus malveillants, 8 pages, desktop/mobile, rétrocompatibilité).
 
 ## Présentation des programmes (variante A)
 
@@ -72,7 +71,7 @@ Les champs rédigés dans Supabase restent du **Markdown** (jamais du HTML) ; le
 - **Groupes par thème** : filet marine de 3 px, intitulé, compteur ; « Autres propositions » plus discret (`.m-group--autres`). La règle de regroupement (thème de plus petit `display_order`, nom, id) est inchangée.
 - **Fiche candidat** : identité à gauche, panneau programme à droite. Les raccourcis (thèmes, « Parcourir le programme ») défilent par script (`data-jump`) : le fragment d'URL est l'identifiant de la candidature, jamais une ancre. Parrainages et sources vides sont masqués.
 - **Fiche mesure** : champs vides masqués (aucun message « non documenté »), « Déclaré par le candidat », « Description », « Analyse · Thème · publiée le … » (date : `published_at` ou `publication_date` uniquement, jamais `reviewed_at` ; sans date : « Analyse · Thème »), sources des mesures et de l'analyse repliées, sources de l'analyse dans un menu déroulant. Aucun indicateur « Fiabilité » sur ces pages.
-- **Contrastes** : fond clair `#edf0f6`, filets `--line` / `--rule`, texte secondaire `--muted` à 7:1 sur blanc. Mode sombre : pastilles de statut sur fond teinté (texte ≥ 4,5:1), teintes de production inchangées.
+- **Contrastes** : fond clair `#edf0f6`, filets `--line` / `--rule`, texte secondaire `--muted` à 7:1 sur blanc.
 - **Mobile** : bandeau réduit (logo, apparence, Menu), navigation et choix de l'élection dans le menu, titre d'élection sur une ligne, onglets défilants.
 - Test : `node tests/refonte.test.js` (serveur statique sur 8765).
 

@@ -151,7 +151,7 @@ const card=async(p)=>{await p.waitForSelector('.status-card',{timeout:4000}).cat
  // un seul sondage : pas de flèches ni de liste inutiles
  await page(1280,'election.html?e=e5',async p=>{rep(await p.locator('.ps-btn').count()===0&&await p.locator('[data-ps=select]').count()===0&&await p.locator('.poll').count()===1,'un seul sondage : ni flèches ni liste, affichage direct')}); 
  // sondages ET résultats ensemble (e2 : sondages + résultats provisoires) : deux rubriques distinctes, thèmes clair/sombre, mobile et bureau
- for(const th of ['light','dark'])for(const w of [1280,400]) await page(w,'election.html?e=e2',async p=>{
+ for(const th of ['light'])for(const w of [1280,400]) await page(w,'election.html?e=e2',async p=>{
    rep(await p.locator('.res').count()===1&&await p.locator('.poll').count()===1,`${th} ${w}px : résultats et sondages distincts sur la même page`);
    rep(!await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),`${th} ${w}px accueil : pas de débordement horizontal`);
    const cr=await p.evaluate(()=>{const lum=s=>{const m=s.match(/[\d.]+/g).map(Number);const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(m[0])+.7152*f(m[1])+.0722*f(m[2])};const bgOf=e=>{while(e){const c=getComputedStyle(e).backgroundColor;if(!/rgba\(0, 0, 0, 0\)|transparent/.test(c))return c;e=e.parentElement}return 'rgb(255,255,255)'};
@@ -159,7 +159,7 @@ const card=async(p)=>{await p.waitForSelector('.status-card',{timeout:4000}).cat
    rep(cr.every(x=>x[1]>=4.5),`${th} ${w}px : contrastes de la rubrique résultats et du sélecteur ≥ 4,5`,cr);
  },null,th);
  // carte de statut : thèmes clair/sombre, bureau/mobile (débordement, contraste, lisibilité)
- for(const th of ['light','dark'])for(const w of [1280,400]) await page(w,'candidat.html#A-e2',async p=>{await p.waitForSelector('.status-card');
+ for(const th of ['light'])for(const w of [1280,400]) await page(w,'candidat.html#A-e2',async p=>{await p.waitForSelector('.status-card');
    const r=await p.evaluate(()=>{const lum=s=>{const m=s.match(/[\d.]+/g).map(Number);const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(m[0])+.7152*f(m[1])+.0722*f(m[2])};const bg=getComputedStyle(document.querySelector('.status-card')).backgroundColor;
      const c=['.status-card b','.sc-k','.sc-lines small'].map(q=>{const e=document.querySelector(q),a=lum(getComputedStyle(e).color),b=lum(bg);return +((Math.max(a,b)+.05)/(Math.min(a,b)+.05)).toFixed(2)});
      const sc=document.querySelector('.status-card').getBoundingClientRect();return {c,over:document.documentElement.scrollWidth>innerWidth+1,inside:sc.right<=innerWidth+1}});

@@ -83,7 +83,7 @@ const SHOTS = process.env.MD_SHOTS;
 (async () => {
   const br = await chromium.launch();
   const stats = {};
-  for (const [vn, w, h, mob] of [['desk', 1280, 900, false], ['mob', 390, 844, true]]) for (const th of ['light', 'dark']) {
+  for (const [vn, w, h, mob] of [['desk', 1280, 900, false], ['mob', 390, 844, true]]) for (const th of ['light']) {
     const ctx = await br.newContext({ viewport: { width: w, height: h }, hasTouch: mob, isMobile: mob, deviceScaleFactor: 1 });
     await ctx.addInitScript(v => { try { localStorage.setItem('ar.theme', v); } catch (e) {} }, th);
     for (const [pn, url] of PAGES) {
