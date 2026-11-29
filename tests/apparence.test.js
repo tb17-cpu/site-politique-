@@ -39,8 +39,8 @@ const ELEC=[{id:1,name:'Élection présidentielle française de 2027',year:2027,
   ctx=await br.newContext({colorScheme:th,viewport:{width:1280,height:800}});await ctx.addInitScript(v=>{try{localStorage.setItem('ar.theme',v)}catch(e){}},th);await ctx.route('**/rest/v1/**',r=>{if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-expose-headers':'content-range'}});const t=new URL(r.request().url()).pathname.split('/').pop();const d=t==='elections'?ELEC:[];r.fulfill({status:200,headers:{'content-type':'application/json','access-control-allow-origin':'*','access-control-expose-headers':'content-range','content-range':`0-0/${d.length}`},body:JSON.stringify(d)})});
   p=await ctx.newPage();await p.goto(B+'index.html',{waitUntil:'networkidle'});
   const pe=await ctx.newPage();await pe.goto(B+'election.html?e=1',{waitUntil:'networkidle'});
-  for(const [zone,sel] of [['bandeau élection','.elec-bar .eb-nav a'],['pied de page','.site-footer a'],['en-tête','.site-nav a'],['contenu','main a']]){
-   const pg=zone==='bandeau élection'?pe:p;const el=pg.locator(sel).first();if(!await el.count()){rep(false,`${th} ${zone} : élément introuvable`);continue}
+  for(const [zone,sel] of [['menu latéral élection','#side-elec a'],['pied de page','.site-footer a'],['menu latéral','.side-nav a'],['contenu','main a']]){
+   const pg=zone==='menu latéral élection'?pe:p;const el=pg.locator(sel).first();if(!await el.count()){rep(false,`${th} ${zone} : élément introuvable`);continue}
    await el.focus();await pg.keyboard.press('Shift+Tab');await pg.keyboard.press('Tab');
    const r=await el.evaluate(e=>{const c=getComputedStyle(e);let x=e,bg;while(x){const b=getComputedStyle(x).backgroundColor;if(b&&!/rgba\(0, 0, 0, 0\)|transparent/.test(b)){bg=b;break}x=x.parentElement}return {style:c.outlineStyle,w:parseFloat(c.outlineWidth),col:c.outlineColor,bg:bg||getComputedStyle(document.body).backgroundColor}});
    rep(r.style!=='none'&&r.w>=2&&ratio(r.col,r.bg)>=3,`${th} focus ${zone} : contour ${r.w}px ${r.col} sur ${r.bg} = ${ratio(r.col,r.bg).toFixed(1)}:1 (≥ 3:1)`,r);

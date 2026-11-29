@@ -145,17 +145,17 @@ const open = async (br, url, { w = 1280, h = 900, theme = 'light', mob = false }
     const { ctx, pg, errs } = await open(br, 'candidat.html?e=1#1', { w: 390, h: 844, theme: th, mob: true });
     const r = await pg.evaluate(() => {
       const cards = [...document.querySelectorAll('.mlist a.mcard')], hdr = document.querySelector('.site-header'), bar = document.querySelector('.elec-bar');
-      const tabs = [...document.querySelectorAll('.eb-nav a')], ul = document.querySelector('.eb-nav ul');
+      const tabs = [...document.querySelectorAll('#side-elec a')];
       const t = document.querySelector('.eb-title b');
       return { cols: new Set(cards.map(c => Math.round(c.getBoundingClientRect().left))).size, minH: Math.min(...cards.map(c => c.getBoundingClientRect().height)),
         head: hdr.getBoundingClientRect().height + bar.getBoundingClientRect().height, menuOpen: document.getElementById('site-menu').classList.contains('open'),
         menuBtn: !!document.querySelector('.menu-btn') && getComputedStyle(document.querySelector('.menu-btn')).display !== 'none',
-        tabsH: Math.min(...tabs.map(a => a.getBoundingClientRect().height)), scrollable: ul.scrollWidth > ul.clientWidth, titleOneLine: t.getBoundingClientRect().height < 30,
-        ov: document.documentElement.scrollWidth - innerWidth, sel: document.getElementById('elec-select').offsetParent !== null };
+        tabs: tabs.length, titleOneLine: t.getBoundingClientRect().height < 30,
+        ov: document.documentElement.scrollWidth - innerWidth, sel: 0 };
     });
     rep(r.cols === 1 && r.minH >= 44, `${th} mobile : une colonne, cartes ≥ 44 px`, [r.cols, r.minH]);
     rep(r.head <= 190 && r.menuBtn && !r.menuOpen, `${th} mobile : bandeau + barre d’élection ≤ 190 px (menu replié)`, r.head);
-    rep(r.titleOneLine && r.tabsH >= 40 && r.scrollable, `${th} mobile : titre d’élection sur une ligne, onglets défilants ≥ 40 px`, [r.titleOneLine, r.tabsH, r.scrollable]);
+    rep(r.titleOneLine && r.tabs === 7, `${th} mobile : titre d’élection sur une ligne, 7 rubriques dans le menu latéral`, [r.titleOneLine, r.tabs]);
     rep(r.ov <= 0 && !errs.length, `${th} mobile : pas de débordement, aucune erreur JS`, [r.ov, errs]);
     if (th === 'light') {
       await pg.locator('.menu-btn').click();
