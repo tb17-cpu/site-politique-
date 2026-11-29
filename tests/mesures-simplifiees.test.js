@@ -34,7 +34,7 @@ const open = async (br, url, { w = 1280, theme = 'light', fn } = {}) => {
 const clean = (t, n) => { const hit = SENT.filter(s => t.includes(s)); return { ok: !hit.length && !LABELS.test(t), hit, lab: (t.match(LABELS) || [])[0], n }; };
 (async () => {
   const br = await chromium.launch();
-  for (const [w, th] of [[1280, 'light'], [400, 'dark']]) {
+  for (const [w, th] of [[1280, 'light'], [400,'light']]) {
     const T = `${th} ${w}px`;
     for (const id of [1, 2, 3, 5]) {
       const { ctx, pg, errs } = await open(br, 'mesure.html?e=1#' + id, { w, theme: th });

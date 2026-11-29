@@ -52,7 +52,7 @@ const card=async p=>{await p.waitForSelector('#f-body,.cand-id',{timeout:4000}).
 const list=async p=>{await p.waitForSelector('.cand',{timeout:4000});return p.locator('.cand').evaluateAll(a=>a.map(x=>({t:x.innerText,badge:(x.querySelector('.statut')||{}).innerText||''})))};
 const OUT=/Élu|Qualifié|Éliminé|Battu/i;
 (async()=>{
- for(const [w,th] of [[1280,'light'],[400,'dark']]){
+ for(const [w,th] of [[1280,'light'],[400,'light']]){
   const T=`${th} ${w}px`;
   // élu au tour 1 puis réapparu : aucun statut d'issue, les deux scores restent visibles
   await page(w,'candidat.html#A-p1',async p=>{const c=await card(p);rep(c.has&&!OUT.test(c.t)&&/50,0 %/.test(c.t)&&/48,0 %/.test(c.t)&&/Premier tour/.test(c.t)&&/Second tour/.test(c.t),`${T} élu au tour 1 puis présent au tour 2 : aucune issue affichée, scores des deux tours conservés`,c.t);},th);

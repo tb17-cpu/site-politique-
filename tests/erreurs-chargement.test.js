@@ -43,7 +43,7 @@ const card=async p=>{await p.waitForSelector('.cand-id',{timeout:5000}).catch(()
 const list=async p=>{await p.waitForSelector('.cand',{timeout:5000});return p.locator('.cand').evaluateAll(a=>a.map(x=>({t:x.innerText,badge:(x.querySelector('.statut')||{}).innerText||''})))};
 const RES_ERR=['denied','rel','col','schema','nocode400','nocode404','server','network'];
 (async()=>{
- for(const [w,th] of [[1280,'light'],[400,'dark']]){
+ for(const [w,th] of [[1280,'light'],[400,'light']]){
   const T=`${th} ${w}px`;
   // ---- témoins : chargement normal, et absence normale
   await page(w,'candidat.html#A-x1',{},async p=>{const c=await card(p),n=await notes(p);rep(/Élu/.test(c.t)&&!n.length,`${T} fiche, résultats chargés : « Élu », aucun message`,{c:c.t,n});},th);

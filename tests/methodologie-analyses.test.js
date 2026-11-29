@@ -9,7 +9,7 @@ const MARK = 'CRITERES-INTERNES-ZX81';
 const walk = o => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') { if ('assessment' in o && 'analysis_title' in o) o.methodology = MARK; Object.values(o).forEach(walk); } return o; };
 (async () => {
   const br = await chromium.launch();
-  for (const [w, th] of [[1280, 'light'], [400, 'dark']]) {
+  for (const [w, th] of [[1280, 'light'], [400,'light']]) {
     const ctx = await br.newContext({ viewport: { width: w, height: 900 } });
     await ctx.addInitScript(v => { try { localStorage.setItem('ar.theme', v); } catch (e) {} }, th);
     const pg = await ctx.newPage(), errs = [], loaded = [];

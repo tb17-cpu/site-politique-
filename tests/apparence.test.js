@@ -1,4 +1,4 @@
-/* Apparence : 3 choix (Clair, Sombre, Automatique), mémorisation, absence de flash, focus clavier visible sur bandeau marine et pied de page. Serveur 8765. */
+/* Apparence : un seul mode (clair), même si le système est en sombre ; ancien réglage effacé ; focus clavier visible sur bandeau marine et pied de page. Serveur 8765. */
 const { chromium } = require('playwright');
 const B='http://localhost:8765/site-politique-/';
 let res=0,bad=0;const rep=(ok,n,i)=>{res++;if(!ok)bad++;console.log(ok?'ok  ':'FAIL',n,ok?'':JSON.stringify(i||''))};
@@ -10,32 +10,23 @@ const ELEC=[{id:1,name:'Élection présidentielle française de 2027',year:2027,
  const mk=async(scheme)=>{const ctx=await br.newContext({colorScheme:scheme,viewport:{width:1280,height:800}});await ctx.route('**/rest/v1/**',r=>r.fulfill({status:200,headers:{'content-type':'application/json','access-control-allow-origin':'*','content-range':'0-0/0'},body:'[]'}));return ctx};
  // 1. options du sélecteur
  let ctx=await mk('light'),p=await ctx.newPage();await p.goto(B+'methodologie.html',{waitUntil:'networkidle'});
- const opts=await p.$$eval('.theme-pick select option',o=>o.map(x=>[x.value,x.textContent.trim()]));
- rep(JSON.stringify(opts)===JSON.stringify([['auto','Automatique'],['light','Clair'],['dark','Sombre']]),'sélecteur : Automatique, Clair, Sombre',opts);
- rep(await p.getAttribute('html','data-theme')==='light'&&await p.evaluate(()=>window.Theme.pref())==='light','visiteur sans préférence : clair par défaut');
- {const cd=await mk('dark'),pd=await cd.newPage();await pd.goto(B+'methodologie.html',{waitUntil:'networkidle'});rep(await pd.getAttribute('html','data-theme')==='light'&&await pd.evaluate(()=>document.querySelector('.theme-pick select').value)==='light','visiteur sans préférence, système sombre : le site reste clair');await cd.close();}
- await p.selectOption('.theme-pick select','dark');await p.waitForTimeout(500);
- rep(await p.getAttribute('html','data-theme')==='dark','choix Sombre appliqué');
- rep(await p.evaluate(()=>localStorage.getItem('ar.theme'))==='dark','choix mémorisé');
- // 2. mémorisation + pas de flash : l'attribut est posé avant tout rendu
- const p2=await ctx.newPage();
- await p2.addInitScript(()=>{document.addEventListener('readystatechange',()=>{if(!window.__first)window.__first=document.documentElement.getAttribute('data-theme')+'|'+(document.body?getComputedStyle(document.body).backgroundColor:'')});new MutationObserver(()=>{(window.__muts=window.__muts||[]).push(document.documentElement.getAttribute('data-theme'))}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']})});
- await p2.goto(B+'index.html',{waitUntil:'domcontentloaded'});
- const first=await p2.evaluate(()=>({t:document.documentElement.getAttribute('data-theme'),bg:getComputedStyle(document.documentElement).backgroundColor,muts:window.__muts}));
- rep(first.t==='dark'&&first.bg==='rgb(11, 20, 36)','rechargement : sombre dès le DOMContentLoaded, fond bleu nuit',first);
- rep(!first.muts||first.muts.every(x=>x==='dark'),'aucun changement de thème pendant le chargement (pas de flash)',first.muts);
- await p2.selectOption('.theme-pick select','auto');
- rep(await p2.evaluate(()=>localStorage.getItem('ar.theme'))==='auto','automatique : choix mémorisé');
- rep(await p2.getAttribute('html','data-theme')==='light','automatique suit le système (clair)');
- await p2.emulateMedia({colorScheme:'dark'});await p2.waitForTimeout(500);
- rep(await p2.getAttribute('html','data-theme')==='dark','automatique : suit le changement système en direct (sombre)');
+const lightBg=async p=>p.evaluate(()=>getComputedStyle(document.documentElement).backgroundColor+'|'+getComputedStyle(document.body).backgroundColor);
+ rep(await p.locator('.theme-pick, #theme-select').count()===0,'aucun sélecteur d’apparence : un seul mode');
+ rep(await p.evaluate(()=>typeof window.Theme==='undefined'&&!document.documentElement.hasAttribute('data-theme')),'plus de mécanisme de thème (ni window.Theme ni data-theme)');
+ rep((await lightBg(p))==='rgb(237, 240, 246)|rgb(237, 240, 246)','fond clair (#edf0f6)',await lightBg(p));
+ // 2. système en mode sombre + ancien choix « dark » mémorisé : le site reste clair, l'ancienne clé est effacée
  await ctx.close();
+ ctx=await br.newContext({colorScheme:'dark',viewport:{width:1280,height:800}});await ctx.addInitScript(()=>{try{localStorage.setItem('ar.theme','dark')}catch(e){}});await ctx.route('**/rest/v1/**',r=>r.fulfill({status:200,headers:{'content-type':'application/json','access-control-allow-origin':'*','content-range':'0-0/1'},body:JSON.stringify(ELEC)}));
+ const p2=await ctx.newPage();await p2.goto(B+'methodologie.html',{waitUntil:'networkidle'});
+ rep((await lightBg(p2))==='rgb(237, 240, 246)|rgb(237, 240, 246)','système en sombre : le site reste clair',await lightBg(p2));
+ rep(await p2.evaluate(()=>localStorage.getItem('ar.theme'))===null,'ancien réglage « ar.theme » effacé');
+ rep(await p2.evaluate(()=>document.querySelector('meta[name="theme-color"]').content)==='#ffffff','barre du navigateur mobile : blanc');
  // 3. stockage indisponible
  ctx=await br.newContext({colorScheme:'dark'});await ctx.addInitScript(()=>{Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}})});
  p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));await p.goto(B+'index.html',{waitUntil:'networkidle'});
- rep(await p.getAttribute('html','data-theme')==='light'&&!errs.length,'stockage bloqué : clair par défaut, sans erreur',errs);await ctx.close();
+ rep((await lightBg(p))==='rgb(237, 240, 246)|rgb(237, 240, 246)'&&!errs.length,'stockage bloqué : clair par défaut, sans erreur',errs);await ctx.close();
  // 4. focus clavier
- for(const th of ['light','dark']){
+ for(const th of ['light']){
   ctx=await br.newContext({colorScheme:th,viewport:{width:1280,height:800}});await ctx.addInitScript(v=>{try{localStorage.setItem('ar.theme',v)}catch(e){}},th);await ctx.route('**/rest/v1/**',r=>{if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-expose-headers':'content-range'}});const t=new URL(r.request().url()).pathname.split('/').pop();const d=t==='elections'?ELEC:[];r.fulfill({status:200,headers:{'content-type':'application/json','access-control-allow-origin':'*','access-control-expose-headers':'content-range','content-range':`0-0/${d.length}`},body:JSON.stringify(d)})});
   p=await ctx.newPage();await p.goto(B+'index.html',{waitUntil:'networkidle'});
   const pe=await ctx.newPage();await pe.goto(B+'election.html?e=1',{waitUntil:'networkidle'});
@@ -45,10 +36,6 @@ const ELEC=[{id:1,name:'Élection présidentielle française de 2027',year:2027,
    const r=await el.evaluate(e=>{const c=getComputedStyle(e);let x=e,bg;while(x){const b=getComputedStyle(x).backgroundColor;if(b&&!/rgba\(0, 0, 0, 0\)|transparent/.test(b)){bg=b;break}x=x.parentElement}return {style:c.outlineStyle,w:parseFloat(c.outlineWidth),col:c.outlineColor,bg:bg||getComputedStyle(document.body).backgroundColor}});
    rep(r.style!=='none'&&r.w>=2&&ratio(r.col,r.bg)>=3,`${th} focus ${zone} : contour ${r.w}px ${r.col} sur ${r.bg} = ${ratio(r.col,r.bg).toFixed(1)}:1 (≥ 3:1)`,r);
   }
-  // sélecteur d'apparence au clavier
-  await p.locator('.theme-pick select').focus();await p.keyboard.press('Shift+Tab');await p.keyboard.press('Tab');
-  const tp=await p.locator('.theme-pick').evaluate(e=>{const c=getComputedStyle(e);return c.outlineStyle+' '+c.outlineWidth});
-  rep(/solid 3px/.test(tp),`${th} focus du sélecteur d'apparence visible`,tp);
   await ctx.close();
  }
  await br.close();console.log(`${res} contrôles, ${bad} échec(s)`);process.exit(bad?1:0);

@@ -38,7 +38,7 @@ const open = async (br, url, { w = 1280, h = 900, theme = 'light', mob = false }
   const br = await chromium.launch();
 
   /* ---------- Fiche candidat, ordinateur ---------- */
-  for (const th of ['light', 'dark']) {
+  for (const th of ['light']) {
     const { ctx, pg, errs } = await open(br, 'candidat.html?e=1#1', { theme: th });
     const r = await pg.evaluate(() => {
       const cs = el => getComputedStyle(el), cards = [...document.querySelectorAll('.mlist a.mcard')];
@@ -141,7 +141,7 @@ const open = async (br, url, { w = 1280, h = 900, theme = 'light', mob = false }
   }
 
   /* ---------- Mobile ---------- */
-  for (const th of ['light', 'dark']) {
+  for (const th of ['light']) {
     const { ctx, pg, errs } = await open(br, 'candidat.html?e=1#1', { w: 390, h: 844, theme: th, mob: true });
     const r = await pg.evaluate(() => {
       const cards = [...document.querySelectorAll('.mlist a.mcard')], hdr = document.querySelector('.site-header'), bar = document.querySelector('.elec-bar');
@@ -168,7 +168,7 @@ const open = async (br, url, { w = 1280, h = 900, theme = 'light', mob = false }
   }
 
   /* ---------- Contrastes (jetons) : clair et sombre ---------- */
-  for (const th of ['light', 'dark']) {
+  for (const th of ['light']) {
     const { ctx, pg } = await open(br, 'candidat.html?e=1#1', { theme: th });
     const c = await pg.evaluate(() => { const s = getComputedStyle(document.documentElement), g = n => s.getPropertyValue(n).trim(), probe = document.createElement('i'); document.body.appendChild(probe);
       const col = n => { probe.style.color = g(n); return getComputedStyle(probe).color; };

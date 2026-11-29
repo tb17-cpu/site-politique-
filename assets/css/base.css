@@ -1,6 +1,6 @@
 /* ==========================================================================
    BASE COMMUNE À TOUTES LES PAGES
-   Couleurs, polices, espacements : voir tokens.css (clair et sombre). Ce fichier ne contient aucune couleur en dur.
+   Couleurs, polices, espacements : voir tokens.css (mode clair). Ce fichier ne contient aucune couleur en dur.
    Typographie : Source Serif 4 (titres), Inter (texte et libellés).
    Hiérarchie : titre de page (h1) > section (h2) > sous-section (h3/h4) > libellé en capitales (.label) > texte secondaire (--muted).
    ========================================================================== */
@@ -52,15 +52,6 @@ input[type="checkbox"],input[type="radio"]{accent-color:var(--accent);width:18px
 .elec-pick{display:flex;align-items:center;gap:var(--s-2)}
 .elec-pick label{font-family:var(--f-mono);font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 .elec-pick select{font-weight:600;max-width:260px;min-width:0}
-.theme-pick{position:relative;display:inline-flex;align-items:center;gap:var(--s-2);min-height:var(--tap);min-width:var(--tap);padding:0 var(--s-3);justify-content:center;border:1px solid var(--control-line);border-radius:var(--r-sm);background:var(--surface);color:var(--fg);font-size:.875rem;font-weight:600}
-.theme-pick:hover{border-color:var(--accent);color:var(--accent)}
-.theme-pick svg{display:none;width:18px;height:18px;flex:none}
-.theme-pick[data-pref="light"] .i-light,.theme-pick[data-pref="dark"] .i-dark,.theme-pick[data-pref="auto"] .i-auto{display:block}
-.theme-pick .tp-lab{display:none}
-.theme-pick select{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer;padding:0;border:0}
-.theme-pick:has(select:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
-@supports not selector(:has(*)){.theme-pick:focus-within{outline:3px solid var(--focus);outline-offset:2px}}
-@media (min-width:901px){.theme-pick{justify-content:flex-start}.theme-pick .tp-lab{display:inline}}
 
 /* ---------- Bandeau de l'élection (titre et statut ; les rubriques sont dans le menu latéral) ---------- */
 .elec-bar{background:var(--bar);color:var(--bar-fg)}
@@ -98,26 +89,24 @@ body.side-lock{overflow:hidden}
 .side-sec .elec-pick{padding:0 var(--s-1);margin-bottom:var(--s-2)}
 .side-sec .elec-pick select{width:100%;max-width:none}
 .side-sec:not(.has-links) #side-elec{display:none}
-.side-foot{display:flex;align-items:center;gap:var(--s-2);padding:var(--s-2) var(--s-3);border-top:1px solid var(--line-soft)}
-.side-foot .theme-pick{flex:1;justify-content:flex-start}
-.side-foot .theme-pick .tp-lab{display:inline}
+.side-foot{display:none;align-items:center;justify-content:flex-end;gap:var(--s-2);padding:var(--s-2) var(--s-3);border-top:1px solid var(--line-soft)}
 
 @media (min-width:901px){
   .site-header,.side-backdrop,.side-close{display:none!important}
   .side{width:var(--side-w);transform:none;visibility:visible;transition:width .18s ease}
   body.has-side{padding-left:var(--side-w);transition:padding-left .18s ease}
+  .side-foot{display:flex}
   .side-fold{display:inline-flex}
   .side-fold svg{transition:transform .18s}
   body.side-collapsed.has-side{padding-left:var(--side-wc)}
   body.side-collapsed .side{width:var(--side-wc)}
   body.side-collapsed .side-fold svg{transform:rotate(180deg)}
-  body.side-collapsed .brand-name,body.side-collapsed .si-l,body.side-collapsed .side-h,body.side-collapsed .side-sec .elec-pick,body.side-collapsed .theme-pick .tp-lab{display:none}
+  body.side-collapsed .brand-name,body.side-collapsed .si-l,body.side-collapsed .side-h,body.side-collapsed .side-sec .elec-pick{display:none}
   body.side-collapsed .side-top{flex-direction:column;padding:var(--s-2) 0;gap:var(--s-2)}
   body.side-collapsed .side-top .brand{justify-content:center}
   body.side-collapsed .side-nav a{justify-content:center;padding:0;border-left:0;box-shadow:inset 3px 0 0 transparent}
   body.side-collapsed .side-nav a[aria-current="page"]{box-shadow:inset 3px 0 0 var(--accent)}
-  body.side-collapsed .side-foot{flex-direction:column;padding:var(--s-2) 0}
-  body.side-collapsed .side-foot .theme-pick{flex:none;padding:0;width:var(--tap);justify-content:center}
+  body.side-collapsed .side-foot{flex-direction:column;justify-content:center;padding:var(--s-2) 0}
   body.side-collapsed .side-sec{margin-top:var(--s-2)}
 }
 @media (max-width:700px){
@@ -150,9 +139,6 @@ body.side-lock{overflow:hidden}
 .brand-inline{font-family:var(--f-display);font-weight:700;color:var(--accent);letter-spacing:-.01em;white-space:nowrap}
 .site-footer .brand-inline{color:var(--on-bar)}
 
-/* ---------- Changement de thème : transition douce, seulement pendant le basculement (jamais au chargement) ---------- */
-.theme-anim,.theme-anim *,.theme-anim *::before,.theme-anim *::after{transition:background-color .25s ease,color .25s ease,border-color .25s ease,fill .25s ease,stroke .25s ease,box-shadow .25s ease !important}
-@media (prefers-reduced-motion:reduce){.theme-anim,.theme-anim *,.theme-anim *::before,.theme-anim *::after{transition:none !important}}
 
 /* ---------- Cartes d'élection (accueil et choix d'élection des pages de rubrique) : toute la carte est le lien ---------- */
 .h-doors{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:var(--s-3)}

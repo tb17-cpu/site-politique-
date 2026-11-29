@@ -88,7 +88,7 @@ const kind = async (pg, call) => pg.evaluate(async c => { try { const r = await 
     rep(a.ok && a.r === 'denied' && b.ok && b.r.n > 0 && !b.r.err, 'DB.formalizations : une erreur n\'est pas mise en cache (le rechargement suivant retrouve les statuts)', [a, b]); await ctx.close(); }
 
   // ---- pages : message discret, jamais de désactivation silencieuse ; absence prouvée : aucun message
-  for (const [w, th] of [[1280, 'light'], [400, 'dark']]) {
+  for (const [w, th] of [[1280, 'light'], [400,'light']]) {
     const T = `${th} ${w}px`;
     const notes = pg => pg.evaluate(() => [...document.querySelectorAll('[data-load-error]')].map(x => x.getAttribute('data-load-error') + '|' + x.innerText));
     for (const [url, n] of [['mesure.html?e=1#2', 'fiche mesure'], ['candidat.html?e=1#1', 'fiche candidat'], ['thematiques.html?e=1#retraites', 'thématiques'], ['comparateur.html?e=1#retraites', 'comparateur']]) {
