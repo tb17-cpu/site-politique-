@@ -65,7 +65,13 @@ const OLD = ['Accueil', 'Analyses internationales', 'Méthodologie'], OLDE = ['V
     const ids = r.ad.map(x => x.href.split('#')[1]);
     rep(!ids.includes('3') && !ids.includes('4') && !ids.includes('12') && ids[0] === '1' && r.ad[0].dt === '2026-11-24', `${th} : derniers ajouts sur created_at (sans date, 1970 ou brouillon écartés)`, ids);
     rep(r.ov <= 0 && !errs.length, `${th} : pas de débordement, aucune erreur JS`, [r.ov, errs]);
+    const cp = await pg.evaluate(() => { const d = [...document.querySelectorAll('.ac-blk')]; return { n: d.length, closed: d.every(x => x.tagName === 'DETAILS' && !x.open), h: Math.round(document.querySelector('.activite').getBoundingClientRect().height), bg: getComputedStyle(d[0]).backgroundColor, card: getComputedStyle(document.querySelector('.ac-list li')).backgroundColor, cnt: [...document.querySelectorAll('.ac-n')].map(x => x.textContent) }; });
+    rep(cp.n === 2 && cp.closed && cp.h <= 60 && cp.bg !== cp.card && cp.bg === 'rgb(232, 236, 244)' && cp.cnt.join() === '7,9', `${th} : deux menus déroulants fermés (≤ 60 px), fond plus sombre que les cartes`, cp);
+    await pg.locator('#ac-an > summary').click(); await pg.locator('#ac-ad > summary').click();
+    rep(await pg.evaluate(() => [...document.querySelectorAll('#ac-an .ac-list li')].filter(l => l.getBoundingClientRect().height > 0).length) === 5 && await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, `${th} : ouverts, 5 cartes visibles par menu, sans débordement`);
+    await pg.locator('#ac-an > summary').click(); await pg.locator('#ac-ad > summary').click();
     if (th === 'light') {
+      await pg.locator('#ac-an > summary').click();
       await pg.locator('#ac-an .ac-all').click();
       const n = await pg.evaluate(() => [...document.querySelectorAll('#ac-an .ac-list li')].filter(l => !l.hidden).length);
       rep(n === 7, 'bouton « Voir toutes les analyses » : liste complète', n);
@@ -75,17 +81,18 @@ const OLD = ['Accueil', 'Analyses internationales', 'Méthodologie'], OLDE = ['V
     await ctx.close();
   }
   { const { ctx, pg, errs } = await open(br, 'election.html?e=1', { w: 400, h: 800, mob: true, theme: 'light' });
+    await pg.locator('#ac-an > summary').click(); await pg.locator('#ac-ad > summary').click(); await pg.locator('#ac-an .ac-all').click();
     const r = await pg.evaluate(() => ({ ov: document.documentElement.scrollWidth - innerWidth, cols: getComputedStyle(document.querySelector('.ac-grid')).gridTemplateColumns.split(' ').length, right: Math.max(...[...document.querySelectorAll('.activite *')].map(e => e.getBoundingClientRect().right)) }));
     rep(r.ov <= 0 && r.cols === 1 && r.right <= 400 && !errs.length, 'mobile 400 px sombre : une colonne, aucun débordement', r);
     await ctx.close(); }
   { const { ctx, pg, errs } = await open(br, 'election.html?e=1', { m: 'batch' });
-    const r = await pg.evaluate(() => ({ an: [...document.querySelectorAll('#ac-an .ac-t')].map(x => x.getAttribute('href').split('#')[1]), ad: [...document.querySelectorAll('#ac-ad .ac-t')].map(x => x.getAttribute('href').split('#')[1]), note: document.querySelector('.ac-src').textContent, h: [...document.querySelectorAll('.ac-blk h3')].map(x => x.textContent) }));
-    rep(r.an.join() === '10,9' && r.ad.join() === '11,10,9' && /16 éléments écartés/.test(r.note) && errs.length === 0, 'dates regroupées sur un même jour (import / mise à jour en lot) : non présentées comme récentes, et signalé', r);
-    rep(r.h.join('|') === 'Analyses récemment relues|Mesures récemment enregistrées', 'intitulés honnêtes (ni « finalisées » ni « ajoutées »)', r.h); await ctx.close(); }
+    const r = await pg.evaluate(() => ({ an: [...document.querySelectorAll('#ac-an .ac-t')].map(x => x.getAttribute('href').split('#')[1]), ad: [...document.querySelectorAll('#ac-ad .ac-t')].map(x => x.getAttribute('href').split('#')[1]), note: document.querySelectorAll('.ac-src').length, h: [...document.querySelectorAll('.ac-blk > summary .ac-st')].map(x => x.textContent) }));
+    rep(r.an.join() === '10,9' && r.ad.join() === '11,10,9' && errs.length === 0, 'dates regroupées sur un même jour (import / mise à jour en lot) : non présentées comme récentes', r);
+    rep(r.h.join('|') === 'Récemment analysées|Récemment ajoutées' && r.note === 0, 'intitulés demandés, et plus aucune note explicative', r.h); await ctx.close(); }
   { const { ctx, pg } = await open(br, 'election.html?e=1', { m: 'empty' });
     rep(await pg.locator('.activite').count() === 0 && await pg.locator('.p-grid--rubriques').count() === 1, 'sans donnée : aucun bloc d’activité (pas de coquille vide)'); await ctx.close(); }
   { const { ctx, pg, errs } = await open(br, 'election.html?e=1', { m: 'err' });
-    const t = await pg.locator('#ac-an').innerText().catch(() => '');
+    await pg.locator('#ac-an > summary').click(); const t = await pg.locator('#ac-an').innerText().catch(() => '');
     rep(/Indisponible/.test(t) && await pg.locator('.p-grid--rubriques').count() === 1 && await pg.locator('#ac-ad .ac-list li').count() > 0, 'colonne last_analyzed_at absente : bloc signalé indisponible, reste de la page intact', t); await ctx.close(); }
 
   /* ---------- Menu latéral : ordinateur ---------- */
