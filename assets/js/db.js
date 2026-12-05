@@ -182,12 +182,13 @@
   /* Date exploitable : analysable, postérieure à 2000, pas dans le futur (marge d'un jour). Sinon null. */
   const validDate = v => { if (!v) return null; const t = Date.parse(v); return Number.isFinite(t) && t >= Date.UTC(2000, 0, 1) && t <= Date.now() + 864e5 ? t : null; };
   const CHAIN = `program_versions(version_label,publication_status,programs(publication_status,candidacies(id,election_id,publication_status,${PERSON},${PARTY})))`;
-  /* Dates regroupées : au-delà de BATCH_MAX éléments portant le même jour calendaire, on y voit un import, une relecture technique ou une
-     mise à jour en lot (rien dans le schéma ne permet de les distinguer d'un vrai travail éditorial) : ces éléments ne sont pas présentés
-     comme récents. Le nombre d'éléments écartés est joint au résultat (propriété « excluded ») pour que la page le dise. */
-  const BATCH_MAX = 5;
   /* Jour calendaire à Paris (aaaa-mm-jj) : le même pour le regroupement, l'attribut datetime et l'affichage. */
   const dayKey = t => new Date(t).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+  /* Dates regroupées — réservé aux mesures « récemment ajoutées » (created_at) : un import ou une création en lot ne dit rien d'un ajout
+     éditorial. Au-delà de BATCH_MAX éléments portant le même jour calendaire, ces éléments ne sont pas présentés comme des nouveautés.
+     NE S'APPLIQUE PAS aux analyses : plusieurs analyses de fond le même jour sont un travail réel (ex. 17 analyses publiées en une
+     journée), et les écarter faisait remonter des analyses plus anciennes. */
+  const BATCH_MAX = 5;
   const dropBatchDays = list => {
     const n = new Map(); list.forEach(x => { const k = dayKey(x.when); n.set(k, (n.get(k) || 0) + 1); });
     const kept = list.filter(x => n.get(dayKey(x.when)) <= BATCH_MAX);
@@ -202,7 +203,8 @@
       const cur = best.get(m.id);
       if (!cur || t > cur.when) best.set(m.id, { id: m.id, title: m.title, analysisTitle: a.analysis_title || "", when: t, cand: m.program_versions.programs.candidacies });
     });
-    return dropBatchDays([...best.values()].sort((a, b) => b.when - a.when));
+    /* Une ligne par mesure, tri chronologique décroissant sur last_analyzed_at (égalité : identifiant décroissant, ordre stable). */
+    return [...best.values()].sort((a, b) => b.when - a.when || String(b.id).localeCompare(String(a.id), undefined, { numeric: true }));
   };
   const D = {
     dayKey, DbError, humanMessage, classify, isRelationAbsent, isSchemaCacheMiss, isSchemaError, settle, rows, raw, one, count,
