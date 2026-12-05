@@ -87,7 +87,7 @@ const OLD = ['Accueil', 'Analyses internationales', 'Méthodologie'], OLDE = ['V
     await ctx.close(); }
   { const { ctx, pg, errs } = await open(br, 'election.html?e=1', { m: 'batch' });
     const r = await pg.evaluate(() => ({ an: [...document.querySelectorAll('#ac-an .ac-t')].map(x => x.getAttribute('href').split('#')[1]), ad: [...document.querySelectorAll('#ac-ad .ac-t')].map(x => x.getAttribute('href').split('#')[1]), note: document.querySelectorAll('.ac-src').length, h: [...document.querySelectorAll('.ac-blk > summary .ac-st')].map(x => x.textContent) }));
-    rep(r.an.join() === '10,9' && r.ad.join() === '11,10,9' && errs.length === 0, 'dates regroupées sur un même jour (import / mise à jour en lot) : non présentées comme récentes', r);
+    rep(r.an.join() === '8,7,6,5,4,3,2,1,10,9' && r.ad.join() === '11,10,9' && errs.length === 0, 'même jour : analyses toutes conservées ; mesures créées en lot non présentées comme récentes', r);
     rep(r.h.join('|') === 'Récemment analysées|Récemment ajoutées' && r.note === 0, 'intitulés demandés, et plus aucune note explicative', r.h); await ctx.close(); }
   { const { ctx, pg } = await open(br, 'election.html?e=1', { m: 'empty' });
     rep(await pg.locator('.activite').count() === 0 && await pg.locator('.p-grid--rubriques').count() === 1, 'sans donnée : aucun bloc d’activité (pas de coquille vide)'); await ctx.close(); }
